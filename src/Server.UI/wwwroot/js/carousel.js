@@ -14,10 +14,10 @@
             spaceBetween: 30,
             loop: true,
             centeredSlides: true,
-            speed: 4000, // 动画速度
+            speed: 4000, // Animation speed
             autoplay: {
-                delay: 0, // 自动滚动的时间间隔
-                disableOnInteraction: false, // 用户操作后是否禁用自动滚动
+                delay: 0, // Auto-scroll time interval
+                disableOnInteraction: false, // Whether to disable auto-scroll after user interaction
                 pauseOnMouseEnter: true,
                 reverseDirection: direction??false
             }

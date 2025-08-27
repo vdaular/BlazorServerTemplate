@@ -14,10 +14,10 @@ Your sponsorship helps maintain and improve this project. Here are the ways you 
 ### 🌍 International Users
 - **PayPal**: [paypal.me/hualinz](https://paypal.me/hualinz)
 
-### 🇨🇳 Chinese Users / 中国用户
-- **微信支付 / WeChat Pay**: 扫描下方二维码 / Scan the QR code below
+### 🇨🇳 Chinese Users
+- **WeChat Pay**: Scan the QR code below
 
-<img src="../../doc/wechat-qr-code.jpg" width="200" alt="微信支付二维码 / WeChat Payment QR Code" />
+<img src="../../doc/wechat-qr-code.jpg" width="200" alt="WeChat Payment QR Code" />
 
 
 ### 📝 Sponsorship Details

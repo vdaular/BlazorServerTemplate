@@ -1,37 +1,37 @@
-# IP 地理位置服务使用说明
+# IP Geolocation Service Usage Guide
 
-本项目中已实现了一个完整的IP地理位置服务，用于调用 `http://ip-api.com/json/` API获取详细地理位置信息。该服务符合Clean Architecture框架设计。
+This project has implemented a complete IP geolocation service that calls the `http://ip-api.com/json/` API to obtain detailed geographic location information. This service complies with Clean Architecture framework design.
 
-## 服务结构
+## Service Structure
 
-### 1. 接口定义 (Application层)
-- **文件位置**: `src/Application/Common/Interfaces/IGeolocationService.cs`
-- **接口**: `IGeolocationService`
-- **功能**: 
-  - `GetCountryAsync(string ipAddress)` - 获取国家代码 (使用 ipapi.co)
-  - `GetGeolocationAsync(string ipAddress)` - 获取详细地理位置信息 (使用 ip-api.com)
+### 1. Interface Definition (Application Layer)
+- **File Location**: `src/Application/Common/Interfaces/IGeolocationService.cs`
+- **Interface**: `IGeolocationService`
+- **Functions**: 
+  - `GetCountryAsync(string ipAddress)` - Get country code (using ipapi.co)
+  - `GetGeolocationAsync(string ipAddress)` - Get detailed geographic location information (using ip-api.com)
 
-### 2. 服务实现 (Infrastructure层)
-- **文件位置**: `src/Infrastructure/Services/GeolocationService.cs`
-- **类**: `GeolocationService`
-- **特性**:
-  - 使用HttpClient调用ip-api.com API获取详细信息
-  - 使用HttpClient调用ipapi.co API获取国家代码
-  - 包含完整的错误处理和日志记录
-  - 支持超时和取消令牌
-  - 返回结构化的地理位置信息
+### 2. Service Implementation (Infrastructure Layer)
+- **File Location**: `src/Infrastructure/Services/GeolocationService.cs`
+- **Class**: `GeolocationService`
+- **Features**:
+  - Uses HttpClient to call ip-api.com API for detailed information
+  - Uses HttpClient to call ipapi.co API for country codes
+  - Includes complete error handling and logging
+  - Supports timeout and cancellation tokens
+  - Returns structured geographic location information
 
-### 3. 扩展方法
-- **文件位置**: `src/Infrastructure/Extensions/LoginAuditExtensions.cs`
-- **功能**: 为LoginAudit实体提供地理位置增强方法
+### 3. Extension Methods
+- **File Location**: `src/Infrastructure/Extensions/LoginAuditExtensions.cs`
+- **Function**: Provides geolocation enhancement methods for LoginAudit entities
 
-### 4. 辅助服务
-- **文件位置**: `src/Infrastructure/Services/LoginAuditService.cs`
-- **功能**: 演示如何在实际业务场景中使用地理位置服务
+### 4. Helper Services
+- **File Location**: `src/Infrastructure/Services/LoginAuditService.cs`
+- **Function**: Demonstrates how to use the geolocation service in actual business scenarios
 
-## 使用示例
+## Usage Examples
 
-### 1. 基本用法 - 获取国家代码
+### 1. Basic Usage - Get Country Code
 
 ```csharp
 public class ExampleController : ControllerBase
@@ -51,7 +51,7 @@ public class ExampleController : ControllerBase
 }
 ```
 
-### 2. 获取详细地理位置信息
+### 2. Get Detailed Geographic Location Information
 
 ```csharp
 [HttpGet("location/{ip}")]
@@ -61,7 +61,7 @@ public async Task<GeolocationInfo?> GetLocation(string ip)
 }
 ```
 
-### 3. 在登录审计中使用
+### 3. Use in Login Auditing
 
 ```csharp
 public class AuthenticationService
@@ -78,7 +78,7 @@ public class AuthenticationService
             LoginTimeUtc = DateTimeOffset.UtcNow
         };
 
-        // 使用扩展方法添加地理位置信息
+        // Use extension method to add geolocation information
         await loginAudit.EnrichWithGeolocationAsync(_geolocationService);
         
         return loginAudit;
@@ -86,7 +86,7 @@ public class AuthenticationService
 }
 ```
 
-### 4. 使用LoginAuditService
+### 4. Use LoginAuditService
 
 ```csharp
 public class LoginController : ControllerBase
@@ -115,15 +115,15 @@ public class LoginController : ControllerBase
 }
 ```
 
-## API响应示例
+## API Response Examples
 
-### GetCountryAsync 响应
+### GetCountryAsync Response
 ```
 CN
 ```
 
-### GetGeolocationAsync 响应
-使用 ip-api.com API返回的详细信息：
+### GetGeolocationAsync Response
+Detailed information returned using ip-api.com API:
 ```json
 {
   "ipAddress": "24.48.0.1",
@@ -140,9 +140,9 @@ CN
 }
 ```
 
-## 配置说明
+## Configuration Instructions
 
-服务已在 `Infrastructure/DependencyInjection.cs` 中注册：
+The service is already registered in `Infrastructure/DependencyInjection.cs`:
 
 ```csharp
 services.AddHttpClient<IGeolocationService, GeolocationService>(client =>
@@ -152,28 +152,28 @@ services.AddHttpClient<IGeolocationService, GeolocationService>(client =>
 });
 ```
 
-## 错误处理
+## Error Handling
 
-服务包含完整的错误处理：
-- HTTP请求异常
-- 超时处理
-- JSON反序列化错误
-- 无效IP地址处理
-- API错误响应处理
+The service includes complete error handling:
+- HTTP request exceptions
+- Timeout handling
+- JSON deserialization errors
+- Invalid IP address handling
+- API error response handling
 
-## 日志记录
+## Logging
 
-服务使用Microsoft.Extensions.Logging进行日志记录：
-- Debug级别：成功请求的详细信息
-- Warning级别：API错误或无效响应
-- Error级别：异常情况
+The service uses Microsoft.Extensions.Logging for logging:
+- Debug level: Detailed information for successful requests
+- Warning level: API errors or invalid responses
+- Error level: Exception situations
 
-## 注意事项
+## Important Notes
 
-1. **API选择**: 
-   - `GetCountryAsync` 使用 ipapi.co API (有免费使用限制，每天1000次请求)
-   - `GetGeolocationAsync` 使用 ip-api.com API (免费版本每分钟45次请求，无商业用途限制)
-2. **网络依赖**: 服务依赖外部API，需要网络连接
-3. **性能考虑**: 建议在非关键路径中使用，或实现缓存机制
-4. **隐私考虑**: 确保遵守相关隐私法规处理IP地址信息
-5. **API稳定性**: ip-api.com 提供更稳定的服务和更详细的地理位置信息
+1. **API Selection**: 
+   - `GetCountryAsync` uses ipapi.co API (has free usage limits, 1000 requests per day)
+   - `GetGeolocationAsync` uses ip-api.com API (free version 45 requests per minute, no commercial use restrictions)
+2. **Network Dependency**: Service depends on external APIs, requires network connection
+3. **Performance Considerations**: Recommended for use in non-critical paths, or implement caching mechanism
+4. **Privacy Considerations**: Ensure compliance with relevant privacy regulations when handling IP address information
+5. **API Stability**: ip-api.com provides more stable service and more detailed geographic location information

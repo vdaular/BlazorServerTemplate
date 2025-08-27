@@ -1,20 +1,20 @@
-# UserProfile 状态管理重构总结
+# UserProfile State Management Refactoring Summary
 
-本重构将 `UserProfileStateService` 改造为符合 Blazor 状态管理最佳实践的解决方案。
+This refactoring transforms `UserProfileStateService` into a solution that adheres to Blazor state management best practices.
 
-## 重构要点
+## Refactoring Key Points
 
-### 1. 不可变数据结构 (Single Source of Truth)
-- **旧版本**: `UserProfile` 是可变类 (class)，容易出现"脏引用"问题
-- **新版本**: `UserProfile` 改为不可变记录 (record)，确保单一事实源
+### 1. Immutable Data Structure (Single Source of Truth)
+- **Old Version**: `UserProfile` was a mutable class, prone to "dirty reference" issues
+- **New Version**: `UserProfile` changed to immutable record, ensuring single source of truth
 
 ```csharp
-// 新的不可变 UserProfile record
+// New immutable UserProfile record
 public sealed record UserProfile(
     string UserId,
     string UserName,
     string Email,
-    // ... 其他属性
+    // ... other properties
 )
 {
     public static UserProfile Empty => new(
@@ -25,24 +25,24 @@ public sealed record UserProfile(
 }
 ```
 
-### 2. 精准通知机制
-- **旧版本**: `event Func<Task>? OnChange` - 异步事件，容易出现竞态条件
-- **新版本**: `event EventHandler<UserProfile>? Changed` - 同步事件，直接传递新的快照
+### 2. Precise Notification Mechanism
+- **Old Version**: `event Func<Task>? OnChange` - Async events, prone to race conditions
+- **New Version**: `event EventHandler<UserProfile>? Changed` - Sync events, directly passing new snapshots
 
 ```csharp
-// 新的事件定义
+// New event definition
 public event EventHandler<UserProfile>? Changed;
 
-// 订阅方式
+// Subscription method
 UserProfileState.Changed += (sender, userProfile) => {
-    // 收到新的 UserProfile 快照
+    // Receive new UserProfile snapshot
     InvokeAsync(StateHasChanged);
 };
 ```
 
-### 3. 并发安全
-- 使用 `SemaphoreSlim` 保护 Initialize/Refresh 操作
-- 防止并发加载导致的数据不一致
+### 3. Concurrency Safety
+- Use `SemaphoreSlim` to protect Initialize/Refresh operations
+- Prevent data inconsistency caused by concurrent loading
 
 ```csharp
 private readonly SemaphoreSlim _semaphore = new(1, 1);
@@ -52,7 +52,7 @@ public async Task EnsureInitializedAsync(string userId, CancellationToken cancel
     await _semaphore.WaitAsync(cancellationToken);
     try
     {
-        // 安全的初始化逻辑
+        // Safe initialization logic
     }
     finally
     {
@@ -61,9 +61,9 @@ public async Task EnsureInitializedAsync(string userId, CancellationToken cancel
 }
 ```
 
-### 4. 缓存控制优化
-- **旧版本**: 使用 `UserName` 作为缓存键，不够稳定
-- **新版本**: 使用 `UserId` 作为缓存键，更加稳定可靠
+### 4. Cache Control Optimization
+- **Old Version**: Uses `UserName` as cache key, not stable enough
+- **New Version**: Uses `UserId` as cache key, more stable and reliable
 
 ```csharp
 private string GetApplicationUserCacheKey(string userId)
@@ -72,8 +72,8 @@ private string GetApplicationUserCacheKey(string userId)
 }
 ```
 
-### 5. 接口设计
-新增 `IUserProfileState` 接口，明确职责分离：
+### 5. Interface Design
+Added `IUserProfileState` interface for clear separation of responsibilities:
 
 ```csharp
 public interface IUserProfileState
@@ -89,9 +89,9 @@ public interface IUserProfileState
 }
 ```
 
-## 使用方式
+## Usage Methods
 
-### 1. 在布局组件中初始化
+### 1. Initialize in Layout Component
 
 ```razor
 @using CleanArchitecture.Blazor.Application.Common.Interfaces.Identity
@@ -115,7 +115,7 @@ private void OnUserProfileChanged(object? sender, UserProfile userProfile)
 }
 ```
 
-### 2. 通过级联参数使用
+### 2. Use Through Cascading Parameters
 
 ```razor
 <CascadingValue Value="UserProfileState.Value" Name="UserProfile">
@@ -123,59 +123,59 @@ private void OnUserProfileChanged(object? sender, UserProfile userProfile)
 </CascadingValue>
 ```
 
-### 3. 在组件中消费
+### 3. Consume in Components
 
 ```razor
 [CascadingParameter(Name = "UserProfile")] 
 public UserProfile UserProfile { get; set; } = UserProfile.Empty;
 
-// 或者直接注入服务
+// Or directly inject service
 @inject IUserProfileState UserProfileState
 
-// 访问当前值
+// Access current value
 var currentProfile = UserProfileState.Value;
 ```
 
-### 4. 更新状态
+### 4. Update State
 
 ```csharp
-// 数据库更新后的本地状态同步
+// Local state sync after database update
 UserProfileState.UpdateLocal(
     profilePictureDataUrl: newPictureUrl,
     displayName: newDisplayName
 );
 
-// 或者设置完整的新状态
+// Or set complete new state
 UserProfileState.Set(newUserProfile);
 
-// 强制从数据库刷新
+// Force refresh from database
 await UserProfileState.RefreshAsync();
 ```
 
-## 生命周期管理
+## Lifecycle Management
 
-服务注册为 `Scoped`，每个 Blazor 电路/连接有一个实例：
+Service registered as `Scoped`, one instance per Blazor circuit/connection:
 
 ```csharp
 services.AddScoped<IUserProfileState, UserProfileStateService>();
 ```
 
-## 优势
+## Advantages
 
-1. **不可变更新**: 使用 `record with` 表达式，易于比较和调试
-2. **单一事实源**: 所有组件从同一个 Store 读取相同的快照
-3. **精准通知**: 只有真正改变时才触发更新
-4. **并发安全**: 防止并发操作导致的状态不一致
-5. **缓存优化**: 使用稳定的 UserId 键，提供精确的缓存控制
-6. **类型安全**: 强类型接口，编译时检查
+1. **Immutable Updates**: Use `record with` expressions, easy to compare and debug
+2. **Single Source of Truth**: All components read the same snapshot from the same Store
+3. **Precise Notifications**: Only trigger updates when truly changed
+4. **Concurrency Safety**: Prevent state inconsistency caused by concurrent operations
+5. **Cache Optimization**: Use stable UserId key, provide precise cache control
+6. **Type Safety**: Strongly-typed interface, compile-time checking
 
-## 迁移注意事项
+## Migration Notes
 
-1. 将所有 `UserProfileStateService` 注入改为 `IUserProfileState`
-2. 将 `OnChange` 事件订阅改为 `Changed` 事件
-3. 将 `InitializeAsync(userName)` 改为 `EnsureInitializedAsync(userId)`
-4. 将 `RefreshAsync(userName)` 改为 `RefreshAsync()`
-5. 将 `UpdateUserProfile(...)` 改为 `UpdateLocal(...)` 或 `Set(...)`
-6. 使用 `Value` 属性获取当前状态，而非 `UserProfile` 属性
+1. Change all `UserProfileStateService` injections to `IUserProfileState`
+2. Change `OnChange` event subscriptions to `Changed` events
+3. Change `InitializeAsync(userName)` to `EnsureInitializedAsync(userId)`
+4. Change `RefreshAsync(userName)` to `RefreshAsync()`
+5. Change `UpdateUserProfile(...)` to `UpdateLocal(...)` or `Set(...)`
+6. Use `Value` property to get current state, not `UserProfile` property
 
-这个重构显著提升了状态管理的可靠性、性能和开发体验。
+This refactoring significantly improves the reliability, performance, and development experience of state management.

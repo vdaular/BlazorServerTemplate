@@ -1,10 +1,10 @@
-# UserContext 重构文档
+# UserContext Refactoring Documentation
 
-## 概述
+## Overview
 
-本次重构将原有的 `ICurrentUserAccessor` 替换为新的 `UserContext` 和 `IUserContextAccessor` 架构。
+This refactoring replaces the original `ICurrentUserAccessor` with a new `UserContext` and `IUserContextAccessor` architecture.
 
-## 新架构组件
+## New Architecture Components
 
 ### 1. UserContext
 ```csharp
@@ -19,24 +19,24 @@ public sealed record UserContext(
 ```
 
 ### 2. IUserContextAccessor
-- 使用 `AsyncLocal` 实现按调用链隔离
-- 支持嵌套的 `Push/Pop` 操作
-- 注册为 `Singleton`
+- Uses `AsyncLocal` for call chain isolation
+- Supports nested `Push/Pop` operations
+- Registered as `Singleton`
 
 ### 3. IUserContextLoader
-- 通过 `ClaimsPrincipal` 使用 `UserManager` 加载 `UserContext`
-- 提供 `LoadAsync` 和 `LoadAndSetAsync` 方法
+- Loads `UserContext` through `ClaimsPrincipal` using `UserManager`
+- Provides `LoadAsync` and `LoadAndSetAsync` methods
 
 ### 4. UserContextHubFilter
-- SignalR Hub 过滤器
-- 在连接建立时自动设置用户上下文
+- SignalR Hub filter
+- Automatically sets user context when connection is established
 
-## 使用方法
+## Usage Methods
 
-### 基本用法
+### Basic Usage
 
 ```csharp
-// 在服务中注入
+// Inject in service
 public class MyService
 {
     private readonly IUserContextAccessor _userContextAccessor;
@@ -51,7 +51,7 @@ public class MyService
         var currentUser = _userContextAccessor.Current;
         if (currentUser != null)
         {
-            // 使用用户信息
+            // Use user information
             var userId = currentUser.UserId;
             var userName = currentUser.UserName;
             var roles = currentUser.Roles;
@@ -60,32 +60,32 @@ public class MyService
 }
 ```
 
-### 嵌套上下文
+### Nested Context
 
 ```csharp
-// 推入新的用户上下文
+// Push new user context
 using (var scope = _userContextAccessor.Push(newUserContext))
 {
-    // 在这个作用域内，Current 返回 newUserContext
+    // Within this scope, Current returns newUserContext
     var context = _userContextAccessor.Current;
     
-    // 执行需要特定用户上下文的操作
+    // Execute operations requiring specific user context
     await DoSomethingWithUserContext();
 }
-// 作用域结束时自动弹出上下文
+// Context automatically popped when scope ends
 ```
 
-### 手动设置上下文
+### Manual Context Setting
 
 ```csharp
-// 设置当前用户上下文
+// Set current user context
 _userContextAccessor.Set(userContext);
 
-// 清除当前用户上下文
+// Clear current user context
 _userContextAccessor.Clear();
 ```
 
-### 在 SignalR Hub 中使用
+### Using in SignalR Hub
 
 ```csharp
 public class MyHub : Hub
@@ -108,11 +108,11 @@ public class MyHub : Hub
 }
 ```
 
-## 迁移指南
+## Migration Guide
 
-### 从 ICurrentUserAccessor 迁移
+### Migrating from ICurrentUserAccessor
 
-**旧代码：**
+**Old Code:**
 ```csharp
 @inject ICurrentUserAccessor CurrentUserAccessor
 
@@ -120,7 +120,7 @@ var sessionInfo = CurrentUserAccessor.SessionInfo;
 var userId = sessionInfo?.UserId;
 ```
 
-**新代码：**
+**New Code:**
 ```csharp
 @inject IUserContextAccessor UserContextAccessor
 
@@ -128,32 +128,32 @@ var userContext = UserContextAccessor.Current;
 var userId = userContext?.UserId;
 ```
 
-### 从 SessionInfo 迁移
+### Migrating from SessionInfo
 
-**旧代码：**
+**Old Code:**
 ```csharp
 var sessionInfo = new SessionInfo(userId, userName, displayName, ipAddress, tenantId, profilePicture, status);
 ```
 
-**新代码：**
+**New Code:**
 ```csharp
 var userContext = new UserContext(userId, userName, tenantId, email, roles, superiorId);
 ```
 
-> **注意：** `SessionInfo` 已被完全移除，所有 Fusion 组件现在直接使用 `UserContext`。
+> **Note:** `SessionInfo` has been completely removed, all Fusion components now directly use `UserContext`.
 
-## 优势
+## Advantages
 
-1. **线程安全**：使用 `AsyncLocal` 确保线程安全
-2. **调用链隔离**：每个异步调用链都有独立的用户上下文
-3. **嵌套支持**：支持嵌套的上下文管理
-4. **性能优化**：减少不必要的数据库查询
-5. **类型安全**：使用强类型的 `UserContext` 记录
-6. **向后兼容**：通过适配器保持现有代码的兼容性
+1. **Thread Safety**: Uses `AsyncLocal` to ensure thread safety
+2. **Call Chain Isolation**: Each async call chain has independent user context
+3. **Nested Support**: Supports nested context management
+4. **Performance Optimization**: Reduces unnecessary database queries
+5. **Type Safety**: Uses strongly-typed `UserContext` record
+6. **Backward Compatibility**: Maintains compatibility with existing code through adapters
 
-## 注意事项
+## Notes
 
-1. `IUserContextAccessor` 注册为 `Singleton`，但内部使用 `AsyncLocal` 确保线程安全
-2. 在 SignalR 连接中，`UserContextHubFilter` 会自动设置用户上下文
-3. 现有的 `ICurrentUserAccessor` 已被完全移除，所有代码现在使用新的 `IUserContextAccessor`
-4. 新的 `UserContext` 不包含 `IPAddress` 和 `ProfilePictureDataUrl`，如果需要这些信息，可以扩展 `UserContext` 或使用其他方式获取 
+1. `IUserContextAccessor` is registered as `Singleton`, but uses `AsyncLocal` internally to ensure thread safety
+2. In SignalR connections, `UserContextHubFilter` automatically sets user context
+3. The existing `ICurrentUserAccessor` has been completely removed, all code now uses the new `IUserContextAccessor`
+4. The new `UserContext` doesn't include `IPAddress` and `ProfilePictureDataUrl`. If these are needed, you can extend `UserContext` or use other methods to obtain this information 
